@@ -110,7 +110,8 @@ public static class TreePaginator
             {
                 // Ab der zweiten Spalte überlappt die Seite den Zwischenraum mit den Verbindungslinien.
                 var x = col == 0 ? 0 : col * stepX - TreeLayout.LevelGap;
-                var area = new LayoutRect(x, rows[row].Top, stepX, rows[row].Height);
+                // Die erste Seite endet knapp vor den Kästchen der nächsten Spalte, damit deren Rand nicht erscheint.
+                var area = new LayoutRect(x, rows[row].Top, col == 0 ? stepX - 3 : stepX, rows[row].Height);
                 if (HasContent(layout, area))
                     pages.Add(new TreePage(col + 1, row + 1, area));
             }

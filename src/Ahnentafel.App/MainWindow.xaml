@@ -1,12 +1,39 @@
 ﻿<Window x:Class="Ahnentafel.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Ahnentafel.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
-
-    </Grid>
+        xmlns:views="clr-namespace:Ahnentafel.App.Views"
+        Title="Ahnentafel" Height="760" Width="1150" MinHeight="500" MinWidth="800"
+        WindowStartupLocation="CenterScreen">
+    <TabControl SelectedIndex="{Binding SelectedTab}" Margin="4">
+        <TabItem Header="Personen" Padding="12,4">
+            <views:PersonsView DataContext="{Binding Persons}"/>
+        </TabItem>
+        <TabItem Header="Stammbaum" Padding="12,4">
+            <views:FamilyTreeView DataContext="{Binding Tree}"/>
+        </TabItem>
+        <TabItem Header="Dokumentsuche" Padding="12,4">
+            <views:SearchView DataContext="{Binding Search}"/>
+        </TabItem>
+        <TabItem Header="Krankheiten" Padding="12,4">
+            <views:DiseasesView DataContext="{Binding Diseases}"/>
+        </TabItem>
+        <TabItem Header="Jahrestage" Padding="12,4">
+            <views:AnniversariesView DataContext="{Binding Anniversaries}"/>
+        </TabItem>
+        <TabItem Header="Sicherung" Padding="12,4">
+            <StackPanel Margin="20" MaxWidth="700" HorizontalAlignment="Left">
+                <TextBlock Text="Datensicherung" Style="{StaticResource SectionTitle}" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Margin="0,0,0,12"
+                           Text="Die Sicherung ist eine ZIP-Datei mit allen Personendaten, Bildern und Unterlagen. Speichern Sie sie am besten auf einem anderen Datenträger. Beim Wiederherstellen bleibt der bisherige Datenordner unter neuem Namen erhalten."/>
+                <WrapPanel>
+                    <Button Content="Sicherung erstellen …" Command="{Binding CreateBackupCommand}"/>
+                    <Button Content="Sicherung wiederherstellen …" Command="{Binding RestoreBackupCommand}"/>
+                </WrapPanel>
+                <TextBlock Text="Datenordner" Style="{StaticResource SectionTitle}"/>
+                <TextBox Text="{Binding DataPath, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,6"/>
+                <Button Content="Datenordner öffnen" Command="{Binding OpenDataFolderCommand}"
+                        HorizontalAlignment="Left"/>
+            </StackPanel>
+        </TabItem>
+    </TabControl>
 </Window>

@@ -1,23 +1,35 @@
-﻿using System.Text;
+﻿using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using Ahnentafel.App.Services;
+using Ahnentafel.App.ViewModels;
 
 namespace Ahnentafel.App;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly MainViewModel _model;
+
+    public MainWindow(AppState state)
     {
         InitializeComponent();
+        DataContext = _model = new MainViewModel(state);
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key != Key.S || Keyboard.Modifiers != ModifierKeys.Control) return;
+
+        var persons = _model.Persons;
+        if (persons.HasDetail && (persons.Detail.IsDirty || !persons.Detail.IsExisting))
+            persons.Detail.SaveCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!_model.Persons.Detail.ConfirmDiscard()) e.Cancel = true;
     }
 }

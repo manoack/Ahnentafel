@@ -67,7 +67,8 @@ public static class TreePdfExporter
             var state = graphics.Save();
             graphics.TranslateTransform(Margin, Margin + HeaderHeight);
             graphics.ScaleTransform(scale);
-            graphics.IntersectClip(new XRect(0, 0, contentWidth + 1, contentHeight + 1));
+            // Etwas Rand, damit die Rahmen der äußeren Kästchen vollständig erscheinen.
+            graphics.IntersectClip(new XRect(-1.5, -1, contentWidth + 3, contentHeight + 1.5));
             graphics.TranslateTransform(-area.X, -area.Y);
             TreeRenderer.Draw(layout, persons, portraits, new PdfCanvas(graphics, images));
             graphics.Restore(state);

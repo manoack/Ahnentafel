@@ -1,0 +1,63 @@
+<UserControl x:Class="Ahnentafel.App.Views.DiseasesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Ahnentafel.App.Views">
+    <DockPanel Margin="8">
+        <CheckBox DockPanel.Dock="Top" Content="nur erbliche Krankheiten" IsChecked="{Binding OnlyHereditary}"
+                  Margin="0,0,0,8"/>
+        <TabControl>
+            <TabItem Header="Betroffene je Krankheit">
+                <DockPanel Margin="8">
+                    <Button DockPanel.Dock="Bottom" Content="Person anzeigen" HorizontalAlignment="Left"
+                            Margin="0,6,0,0" Command="{Binding ShowPersonCommand}"
+                            CommandParameter="{Binding SelectedItem, ElementName=AffectedGrid}"/>
+                    <ListBox DockPanel.Dock="Left" Width="240" Margin="0,0,8,0" ItemsSource="{Binding Groups}"
+                             SelectedItem="{Binding SelectedGroup}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock>
+                                    <Run Text="{Binding Name, Mode=OneWay}"/>
+                                    <Run Text="{Binding Count, Mode=OneWay, StringFormat=({0})}" Foreground="Gray"/>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <DataGrid x:Name="AffectedGrid" ItemsSource="{Binding Affected}"
+                              views:RowDoubleClick.Command="{Binding ShowPersonCommand}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Person" Binding="{Binding Person}" Width="2*"/>
+                            <DataGridTextColumn Header="Seit" Binding="{Binding Disease.Since}" Width="90"/>
+                            <DataGridTextColumn Header="Bemerkung" Binding="{Binding Disease.Note}" Width="2*"/>
+                            <DataGridCheckBoxColumn Header="erblich" Binding="{Binding Disease.Hereditary, Mode=OneWay}" Width="60"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Krankheiten der Vorfahren">
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <TextBlock Text="Person:" Style="{StaticResource FieldLabel}" Margin="0,0,6,6"/>
+                        <TextBlock Text="{Binding RootName}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Margin="0,0,8,6"/>
+                        <Button Content="Wählen …" Command="{Binding ChooseRootCommand}"/>
+                    </WrapPanel>
+                    <Button DockPanel.Dock="Bottom" Content="Person anzeigen" HorizontalAlignment="Left"
+                            Margin="0,6,0,0" Command="{Binding ShowPersonCommand}"
+                            CommandParameter="{Binding SelectedItem, ElementName=AncestorGrid}"/>
+                    <DataGrid x:Name="AncestorGrid" ItemsSource="{Binding Ancestors}"
+                              views:RowDoubleClick.Command="{Binding ShowPersonCommand}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Verwandtschaft" Binding="{Binding Relation}" Width="140"/>
+                            <DataGridTextColumn Header="Person" Binding="{Binding Person}" Width="2*"/>
+                            <DataGridTextColumn Header="Krankheit" Binding="{Binding Disease.Name}" Width="*"/>
+                            <DataGridTextColumn Header="Seit" Binding="{Binding Disease.Since}" Width="90"/>
+                            <DataGridTextColumn Header="Bemerkung" Binding="{Binding Disease.Note}" Width="*"/>
+                            <DataGridCheckBoxColumn Header="erblich" Binding="{Binding Disease.Hereditary, Mode=OneWay}" Width="60"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>
