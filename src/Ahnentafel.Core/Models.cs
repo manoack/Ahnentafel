@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Ahnentafel.Core;
 
 public enum Gender { Unknown = 0, Male = 1, Female = 2, Diverse = 3 }
@@ -33,6 +35,21 @@ public sealed class Person
         string.Equals(BirthName.Trim(), LastName.Trim(), StringComparison.CurrentCultureIgnoreCase)
             ? ""
             : $"(geb. {BirthName.Trim()})";
+
+    /// <summary>Stelle des Rufnamens in den Vornamen; Länge 0, wenn er dort nicht vorkommt.</summary>
+    public (int Start, int Length) CallNameInFirstNames
+    {
+        get
+        {
+            var callName = CallName.Trim();
+            if (callName.Length == 0) return default;
+            // Ein ganzer Namensteil hat Vorrang, z. B. "Anna" in "Annabell Anna".
+            var whole = Regex.Match(FirstNames, $@"(?<!\p{{L}}){Regex.Escape(callName)}(?!\p{{L}})",
+                RegexOptions.IgnoreCase);
+            var start = whole.Success ? whole.Index : FirstNames.IndexOf(callName, StringComparison.OrdinalIgnoreCase);
+            return start < 0 ? default : (start, callName.Length);
+        }
+    }
 
     /// <summary>"Noack (geb. Schmidt)".</summary>
     public string DisplayLastName => Join(' ', LastName, BirthNameNote);

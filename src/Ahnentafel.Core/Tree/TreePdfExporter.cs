@@ -1,6 +1,5 @@
 using PdfSharp;
 using PdfSharp.Drawing;
-using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 
 namespace Ahnentafel.Core.Tree;
@@ -12,8 +11,6 @@ public static class TreePdfExporter
     private const double PointsPerUnit = 72.0 / 96.0;
     private const double Margin = 28;
     private const double HeaderHeight = 18;
-
-    static TreePdfExporter() => GlobalFontSettings.UseWindowsFontsUnderWindows = true;
 
     public static void Export(
         string path, TreeLayout layout, IReadOnlyDictionary<long, Person> persons,
@@ -61,7 +58,7 @@ public static class TreePdfExporter
             page.Height = XUnit.FromPoint(height);
 
             using var graphics = XGraphics.FromPdfPage(page);
-            graphics.DrawString(header, new XFont("Arial", 10), XBrushes.Black, new XPoint(Margin, Margin + 8));
+            graphics.DrawString(header, TreeFonts.Get(10), XBrushes.Black, new XPoint(Margin, Margin + 8));
 
             var scale = scaleFor(width - 2 * Margin, height - 2 * Margin - HeaderHeight);
             var state = graphics.Save();
@@ -120,16 +117,22 @@ public static class TreePdfExporter
         public void DrawLine(double x1, double y1, double x2, double y2) =>
             graphics.DrawLine(_line, x1, y1, x2, y2);
 
-        public void DrawText(string text, double x, double y, double maxWidth, double fontSize, bool bold)
+        public void DrawText(string text, double x, double y, double maxWidth, double fontSize,
+            int boldStart, int boldLength)
         {
-            var font = new XFont("Arial", fontSize, bold ? XFontStyleEx.Bold : XFontStyleEx.Regular);
-            if (graphics.MeasureString(text, font).Width > maxWidth)
+            double Width(string value) => TreeFonts.Width(graphics, value, fontSize, boldStart, boldLength);
+
+            if (Width(text) > maxWidth)
             {
                 var length = text.Length;
-                while (length > 0 && graphics.MeasureString(text[..length] + "…", font).Width > maxWidth) length--;
+                while (length > 0 && Width(text[..length] + "…") > maxWidth) length--;
                 text = text[..length] + "…";
             }
-            graphics.DrawString(text, font, XBrushes.Black, new XPoint(x, y + fontSize));
+            foreach (var (part, font) in TreeFonts.Parts(text, fontSize, boldStart, boldLength))
+            {
+                graphics.DrawString(part, font, XBrushes.Black, new XPoint(x, y + fontSize));
+                x += graphics.MeasureString(part, font).Width;
+            }
         }
 
         public void DrawImage(long personId, Portrait portrait, LayoutRect bounds) =>

@@ -12,8 +12,6 @@ public sealed class WpfTreeCanvas(DrawingContext context, double pixelsPerDip) :
     private static readonly Brush BorderBrush = Frozen(new SolidColorBrush(Color.FromRgb(60, 60, 60)));
     private static readonly Brush SpouseBrush = Frozen(new SolidColorBrush(Color.FromRgb(242, 242, 242)));
     private static readonly Typeface Regular = new("Segoe UI");
-    private static readonly Typeface Bold =
-        new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
     private static T Frozen<T>(T freezable) where T : Freezable
     {
@@ -31,15 +29,17 @@ public sealed class WpfTreeCanvas(DrawingContext context, double pixelsPerDip) :
     public void DrawLine(double x1, double y1, double x2, double y2) =>
         context.DrawLine(LinePen, new Point(x1, y1), new Point(x2, y2));
 
-    public void DrawText(string text, double x, double y, double maxWidth, double fontSize, bool bold)
+    public void DrawText(string text, double x, double y, double maxWidth, double fontSize,
+        int boldStart = 0, int boldLength = 0)
     {
         var formatted = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight, bold ? Bold : Regular, fontSize, Brushes.Black, pixelsPerDip)
+            FlowDirection.LeftToRight, Regular, fontSize, Brushes.Black, pixelsPerDip)
         {
             MaxTextWidth = Math.Max(1, maxWidth),
             MaxLineCount = 1,
             Trimming = TextTrimming.CharacterEllipsis,
         };
+        if (boldLength > 0) formatted.SetFontWeight(FontWeights.Bold, boldStart, boldLength);
         context.DrawText(formatted, new Point(x, y));
     }
 

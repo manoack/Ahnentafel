@@ -405,6 +405,71 @@ public class TreeTests : ArchiveTestBase
         Assert.Equal(expected,
             new Person { FirstNames = "Anna", LastName = "Noack", BirthName = birthName }.FullName);
 
+    [Theory]
+    [InlineData("Anna Maria", "maria", "Maria")]
+    [InlineData("Hans-Peter Karl", "Peter", "Peter")]
+    [InlineData("Johannes", "Hannes", "hannes")]
+    [InlineData("Annabell Anna", "Anna", "Anna")]
+    [InlineData("Anna Maria", "Ria Sophie", "")]
+    [InlineData("Anna Maria", "", "")]
+    public void Call_name_is_located_within_first_names(string firstNames, string callName, string expected)
+    {
+        var (start, length) = new Person { FirstNames = firstNames, CallName = callName }.CallNameInFirstNames;
+
+        Assert.Equal(expected, firstNames.Substring(start, length));
+        if (firstNames == "Annabell Anna") Assert.Equal(9, start);
+    }
+
+    private sealed class TextRecorder : ITreeCanvas
+    {
+        public List<(string Text, string Bold)> Texts { get; } = [];
+        public void DrawText(string text, double x, double y, double maxWidth, double fontSize,
+            int boldStart, int boldLength) => Texts.Add((text, text.Substring(boldStart, boldLength)));
+        public void DrawBox(LayoutRect bounds, bool isRoot, bool isSpouse, bool isRepeated) { }
+        public void DrawLine(double x1, double y1, double x2, double y2) { }
+        public void DrawImage(long personId, Portrait portrait, LayoutRect bounds) { }
+    }
+
+    [Fact]
+    public void Box_shows_birth_name_below_first_names_bold_call_name_and_places()
+    {
+        var person = Add("Anna Maria", "Noack", born: "12.03.1975");
+        person.CallName = "Maria";
+        person.BirthName = "Schmidt";
+        person.BirthPlace = "Berlin";
+        person.DeathPlace = "Hamburg";
+        Archive.SavePerson(person);
+        var recorder = new TextRecorder();
+
+        TreeRenderer.Draw(Build(person.Id, TreeDirection.Descendants, 1),
+            Archive.LoadPersons().ToDictionary(p => p.Id), _ => null, recorder);
+
+        Assert.Equal(
+            [("Anna Maria", "Maria"), ("(geb. Schmidt)", ""), ("Noack", ""),
+             ("* 12.03.1975 Berlin", ""), ("† Hamburg", "")],
+            recorder.Texts);
+    }
+
+    [Theory]
+    [InlineData(TreeDirection.Descendants)]
+    [InlineData(TreeDirection.Both)]
+    public void Boxes_widen_only_when_a_text_needs_it(TreeDirection direction)
+    {
+        var root = Add("Ich", born: "1970");
+        var child = Add("Kind", born: "2000");
+        Archive.SetParents(child.Id, root.Id, null);
+        Assert.Equal(TreeLayout.MinBoxWidth, Build(root.Id, direction, 2).BoxWidth);
+
+        child.BirthPlace = "Neustadt an der Weinstraße, Ortsteil Haardt";
+        Archive.SavePerson(child);
+        var layout = Build(root.Id, direction, 2);
+
+        Assert.InRange(layout.BoxWidth, TreeLayout.MinBoxWidth + 1, TreeLayout.MaxBoxWidth);
+        Assert.All(layout.Boxes, b => Assert.Equal(layout.BoxWidth, b.Bounds.Width));
+        var columns = layout.Boxes.Select(b => b.Bounds.X).Order().ToList();
+        Assert.Equal(layout.BoxWidth + TreeLayout.LevelGap, columns[1] - columns[0]);
+    }
+
     [Fact]
     public void Pages_do_not_cut_boxes_and_contain_every_person()
     {

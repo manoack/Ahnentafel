@@ -76,7 +76,7 @@ public static class TreePrinter
             using (var context = visual.RenderOpen())
             {
                 var canvas = new WpfTreeCanvas(context, 1);
-                canvas.DrawText(header, Margin, Margin, PageSize.Width - 2 * Margin, 13, bold: false);
+                canvas.DrawText(header, Margin, Margin, PageSize.Width - 2 * Margin, 13);
 
                 context.PushTransform(new TranslateTransform(Margin, Margin + HeaderHeight));
                 context.PushTransform(new ScaleTransform(scale, scale));
