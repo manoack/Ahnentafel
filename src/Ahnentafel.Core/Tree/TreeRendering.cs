@@ -70,8 +70,7 @@ public static class TreeRenderer
             var (start, length) = person.CallNameInFirstNames;
             lines.Add((person.FirstNames, start, length));
         }
-        if (person.BirthNameNote.Length > 0) lines.Add((person.BirthNameNote, 0, 0));
-        if (person.LastName.Length > 0) lines.Add((person.LastName, 0, 0));
+        if (person.DisplayLastName.Length > 0) lines.Add((person.DisplayLastName, 0, 0));
         AddEvent("*", person.BirthDate, person.BirthPlace, occurred: person.BirthDate is not null);
         AddEvent("†", person.DeathDate, person.DeathPlace, occurred: person.IsDeceased);
         return lines;

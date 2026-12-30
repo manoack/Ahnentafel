@@ -36,9 +36,9 @@ Ausgangsperson, Richtung und Anzahl der Ebenen wählen; die Ausgangsperson ist E
   Halbgeschwister stehen über und unter der Ausgangsperson (ohne deren Partner und Kinder).
   Halbgeschwister sind nur mit dem gemeinsamen Elternteil verbunden.
 - Weicht der Geburtsname vom Nachnamen ab, erscheint er überall in Klammern, z. B.
-  `Noack (geb. Schmidt)`; im Stammbaum steht er in einer eigenen Zeile unter den Vornamen.
-- Ein Kästchen zeigt Vornamen (Rufname fett), Geburtsname, Nachname sowie Datum und Ort von Geburt (`*`)
-  und Tod (`†`). Zu lange Texte werden mit „…“ gekürzt.
+  `Noack (geb. Schmidt)`.
+- Ein Kästchen zeigt in der ersten Zeile die Vornamen (Rufname fett), darunter den Nachnamen mit
+  Geburtsname sowie Datum und Ort von Geburt (`*`) und Tod (`†`). Zu lange Texte werden mit „…“ gekürzt.
 - Verschieben mit gedrückter Maustaste, Zoomen mit Strg+Mausrad, Klick öffnet die Person.
 - Ein dicker Rahmen kennzeichnet die Ausgangsperson, grau hinterlegt sind Ehepartner,
   gestrichelt sind mehrfach vorkommende Personen.

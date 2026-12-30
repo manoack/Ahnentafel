@@ -431,7 +431,7 @@ public class TreeTests : ArchiveTestBase
     }
 
     [Fact]
-    public void Box_shows_birth_name_below_first_names_bold_call_name_and_places()
+    public void Box_shows_birth_name_after_last_name_bold_call_name_and_places()
     {
         var person = Add("Anna Maria", "Noack", born: "12.03.1975");
         person.CallName = "Maria";
@@ -445,7 +445,7 @@ public class TreeTests : ArchiveTestBase
             Archive.LoadPersons().ToDictionary(p => p.Id), _ => null, recorder);
 
         Assert.Equal(
-            [("Anna Maria", "Maria"), ("(geb. Schmidt)", ""), ("Noack", ""),
+            [("Anna Maria", "Maria"), ("Noack (geb. Schmidt)", ""),
              ("* 12.03.1975 Berlin", ""), ("† Hamburg", "")],
             recorder.Texts);
     }
