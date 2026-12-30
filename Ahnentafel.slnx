@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ahnentafel.App/Ahnentafel.App.csproj" />
+    <Project Path="src/Ahnentafel.Core/Ahnentafel.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ahnentafel.Core.Tests/Ahnentafel.Core.Tests.csproj" />
+  </Folder>
+</Solution>
