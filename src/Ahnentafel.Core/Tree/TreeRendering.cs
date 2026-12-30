@@ -1,5 +1,3 @@
-using PdfSharp.Drawing;
-
 namespace Ahnentafel.Core.Tree;
 
 /// <summary>JPEG-Daten eines bereits verkleinerten und richtig gedrehten Porträts.</summary>
@@ -85,25 +83,6 @@ public static class TreeRenderer
             lines.Add((string.Join(' ', parts.Where(p => !string.IsNullOrEmpty(p))), 0, 0));
         }
     }
-
-    /// <summary>Breite, bei der die Texte aller Personen ungekürzt in ihr Kästchen passen.</summary>
-    internal static double BoxWidthFor(IEnumerable<Person> persons)
-    {
-        using var measure = XGraphics.CreateMeasureContext(
-            new XSize(1000, 1000), XGraphicsUnit.Point, XPageDirection.Downwards);
-        var width = TreeLayout.MinBoxWidth;
-        foreach (var person in persons)
-        {
-            var text = Lines(person)
-                .Select(l => TreeFonts.Width(measure, l.Text, FontSize, l.BoldStart, l.BoldLength))
-                .DefaultIfEmpty(0)
-                .Max();
-            var portrait = person.PortraitFileId is null ? 0 : PortraitWidth + Padding;
-            // Etwas Reserve, weil der Bildschirm eine andere Schrift verwendet als das PDF.
-            width = Math.Max(width, Math.Ceiling(text * 1.03 + portrait + 2 * Padding));
-        }
-        return Math.Min(width, TreeLayout.MaxBoxWidth);
-    }
 }
 
 public sealed record TreePage(int Column, int Row, LayoutRect Area);
@@ -116,7 +95,7 @@ public static class TreePaginator
     /// </summary>
     public static List<TreePage> Paginate(TreeLayout layout, double pageWidth, double pageHeight)
     {
-        var column = layout.BoxWidth + TreeLayout.LevelGap;
+        const double column = TreeLayout.BoxWidth + TreeLayout.LevelGap;
         // Platz links der ersten Spalte, z. B. für die Verbindung von Geschwistern ohne angezeigte Eltern.
         var origin = layout.Boxes.Count == 0 ? 0 : layout.Boxes.Min(b => b.Bounds.X);
         var levelsPerPage = Math.Max(1, (int)((pageWidth - origin) / column));

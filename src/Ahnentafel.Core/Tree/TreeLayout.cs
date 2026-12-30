@@ -28,16 +28,13 @@ public readonly record struct TreePoint(double X, double Y);
 
 public sealed class TreeLayout
 {
-    public const double MinBoxWidth = 230;
-    public const double MaxBoxWidth = 380;
+    public const double BoxWidth = 230;
     public const double BoxHeight = 84;
     public const double LevelGap = 60;
     public const double SpouseGap = 16;
     public const double SiblingGap = 20;
     public const int MaxLevels = 15;
 
-    /// <summary>Alle Kästchen eines Baums sind gleich breit.</summary>
-    public double BoxWidth { get; init; } = MinBoxWidth;
     public List<TreeBox> Boxes { get; } = [];
     public List<TreeLine> Lines { get; } = [];
     /// <summary>Mittelpunkte der Ehezeichen zwischen Partnern.</summary>
@@ -65,35 +62,12 @@ public static class TreeBuilder
     /// <summary>Baut den Baum von links nach rechts. Die Ausgangsperson ist Ebene 1.</summary>
     public static TreeLayout Build(
         long rootId, TreeDirection direction, int levels,
-        IReadOnlyCollection<Person> persons, IReadOnlyCollection<Marriage> marriages) =>
-        direction == TreeDirection.Both
-            ? BuildBoth(rootId, levels, levels, persons, marriages)
-            : FitBoxes(persons, width => BuildOneWay(rootId, direction, levels, persons, marriages, width));
-
-    /// <summary>
-    /// Vorfahren links, Nachfahren rechts, Geschwister und Halbgeschwister über und unter der
-    /// Ausgangsperson. Die Ausgangsperson ist in beide Richtungen Ebene 1.
-    /// </summary>
-    public static TreeLayout BuildBoth(
-        long rootId, int ancestorLevels, int descendantLevels,
-        IReadOnlyCollection<Person> persons, IReadOnlyCollection<Marriage> marriages) =>
-        FitBoxes(persons, width =>
-            BuildBoth(rootId, ancestorLevels, descendantLevels, persons, marriages, width));
-
-    /// <summary>Verbreitert die Kästchen, wenn ein Text der dargestellten Personen nicht hineinpasst.</summary>
-    private static TreeLayout FitBoxes(IReadOnlyCollection<Person> persons, Func<double, TreeLayout> build)
+        IReadOnlyCollection<Person> persons, IReadOnlyCollection<Marriage> marriages)
     {
-        var layout = build(TreeLayout.MinBoxWidth);
-        var shown = layout.Boxes.Select(b => b.PersonId).ToHashSet();
-        var width = TreeRenderer.BoxWidthFor(persons.Where(p => shown.Contains(p.Id)));
-        return width > layout.BoxWidth ? build(width) : layout;
-    }
+        if (direction == TreeDirection.Both)
+            return BuildBoth(rootId, levels, levels, persons, marriages);
 
-    private static TreeLayout BuildOneWay(
-        long rootId, TreeDirection direction, int levels,
-        IReadOnlyCollection<Person> persons, IReadOnlyCollection<Marriage> marriages, double boxWidth)
-    {
-        var layout = new TreeLayout { BoxWidth = boxWidth };
+        var layout = new TreeLayout();
         var byId = persons.ToDictionary(p => p.Id);
         if (!byId.TryGetValue(rootId, out var root)) return layout;
         levels = Math.Clamp(levels, 1, TreeLayout.MaxLevels);
@@ -147,15 +121,19 @@ public static class TreeBuilder
         }
     }
 
-    private static TreeLayout BuildBoth(
+    /// <summary>
+    /// Vorfahren links, Nachfahren rechts, Geschwister und Halbgeschwister über und unter der
+    /// Ausgangsperson. Die Ausgangsperson ist in beide Richtungen Ebene 1.
+    /// </summary>
+    public static TreeLayout BuildBoth(
         long rootId, int ancestorLevels, int descendantLevels,
-        IReadOnlyCollection<Person> persons, IReadOnlyCollection<Marriage> marriages, double boxWidth)
+        IReadOnlyCollection<Person> persons, IReadOnlyCollection<Marriage> marriages)
     {
         var byId = persons.ToDictionary(p => p.Id);
         if (!byId.TryGetValue(rootId, out var root)) return new TreeLayout();
         ancestorLevels = Math.Clamp(ancestorLevels, 1, TreeLayout.MaxLevels);
 
-        var layout = BuildOneWay(rootId, TreeDirection.Descendants, descendantLevels, persons, marriages, boxWidth);
+        var layout = Build(rootId, TreeDirection.Descendants, descendantLevels, persons, marriages);
         var rootBox = layout.Boxes.Single(b => b.IsRoot);
         var unit = layout.Boxes.Where(b => b.Level == 1).ToList();
         var unitTop = unit.Min(b => b.Bounds.Y);
@@ -189,7 +167,7 @@ public static class TreeBuilder
             {
                 PersonId = person.Id,
                 Level = 1,
-                Bounds = new LayoutRect(0, top, boxWidth, TreeLayout.BoxHeight),
+                Bounds = new LayoutRect(0, top, TreeLayout.BoxWidth, TreeLayout.BoxHeight),
             };
             layout.Boxes.Add(box);
             return box;
@@ -205,7 +183,7 @@ public static class TreeBuilder
             boxes[below[i].Id] = AddSibling(below[i], unitBottom + TreeLayout.SiblingGap + i * step);
 
         // Eltern samt Vorfahren zunächst nach rechts aufbauen und dann nach links spiegeln.
-        var ancestors = new TreeLayout { BoxWidth = boxWidth };
+        var ancestors = new TreeLayout();
         var parentBoxes = new Dictionary<long, TreeBox>();
         var nextTop = 0.0;
         foreach (var id in new[] { father, mother }.OfType<long>())
@@ -258,7 +236,7 @@ public static class TreeBuilder
         var minX = Math.Min(layout.Boxes.Min(b => b.Bounds.X),
             layout.Lines.Select(l => Math.Min(l.X1, l.X2)).DefaultIfEmpty(0).Min());
         var minY = layout.Boxes.Min(b => b.Bounds.Y);
-        var result = new TreeLayout { BoxWidth = boxWidth };
+        var result = new TreeLayout();
         CopyInto(result, layout, mirror: false, -minX, -minY);
         MarkRepeated(result);
         return result;
@@ -267,7 +245,7 @@ public static class TreeBuilder
     /// <param name="mirror">Spiegelt an der Mitte der ersten Spalte.</param>
     private static void CopyInto(TreeLayout target, TreeLayout source, bool mirror, double dx, double dy)
     {
-        double X(double x) => (mirror ? source.BoxWidth - x : x) + dx;
+        double X(double x) => (mirror ? TreeLayout.BoxWidth - x : x) + dx;
 
         target.Boxes.AddRange(source.Boxes.Select(b => new TreeBox
         {
@@ -309,7 +287,7 @@ public static class TreeBuilder
     /// <returns>Kästchen der Person des Knotens.</returns>
     private static TreeBox Place(Node node, int level, double top, TreeLayout layout)
     {
-        var x = (level - 1) * (layout.BoxWidth + TreeLayout.LevelGap);
+        var x = (level - 1) * (TreeLayout.BoxWidth + TreeLayout.LevelGap);
         var unitTop = top + (node.Height - node.UnitHeight) / 2;
         var unit = new List<TreeBox>();
 
@@ -320,14 +298,14 @@ public static class TreeBuilder
             {
                 PersonId = i == 0 ? node.PersonId : node.Spouses[i - 1],
                 Level = level,
-                Bounds = new LayoutRect(x, y, layout.BoxWidth, TreeLayout.BoxHeight),
+                Bounds = new LayoutRect(x, y, TreeLayout.BoxWidth, TreeLayout.BoxHeight),
                 IsSpouse = i > 0,
                 IsRoot = level == 1 && i == 0,
             };
             unit.Add(box);
             layout.Boxes.Add(box);
             if (i > 0)
-                layout.MarriageMarks.Add(new TreePoint(x + layout.BoxWidth / 2, y - TreeLayout.SpouseGap / 2));
+                layout.MarriageMarks.Add(new TreePoint(x + TreeLayout.BoxWidth / 2, y - TreeLayout.SpouseGap / 2));
         }
 
         var childTop = top + (node.Height - node.ChildrenHeight) / 2;
@@ -350,7 +328,7 @@ public static class TreeBuilder
             layout.Lines.Add(new TreeLine(source.Right, fromY, busX, fromY));
             layout.Lines.Add(new TreeLine(busX, Math.Min(fromY, ys.Min()), busX, Math.Max(fromY, ys.Max())));
             foreach (var y in ys)
-                layout.Lines.Add(new TreeLine(busX, y, x + layout.BoxWidth + TreeLayout.LevelGap, y));
+                layout.Lines.Add(new TreeLine(busX, y, x + TreeLayout.BoxWidth + TreeLayout.LevelGap, y));
         }
 
         return unit[0];

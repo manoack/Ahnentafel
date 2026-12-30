@@ -3,7 +3,7 @@ using PdfSharp.Fonts;
 
 namespace Ahnentafel.Core.Tree;
 
-/// <summary>Schrift für die PDF-Ausgabe und zum Messen der Kästchenbreite.</summary>
+/// <summary>Schrift für die PDF-Ausgabe.</summary>
 internal static class TreeFonts
 {
     static TreeFonts() => GlobalFontSettings.UseWindowsFontsUnderWindows = true;

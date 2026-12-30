@@ -450,26 +450,6 @@ public class TreeTests : ArchiveTestBase
             recorder.Texts);
     }
 
-    [Theory]
-    [InlineData(TreeDirection.Descendants)]
-    [InlineData(TreeDirection.Both)]
-    public void Boxes_widen_only_when_a_text_needs_it(TreeDirection direction)
-    {
-        var root = Add("Ich", born: "1970");
-        var child = Add("Kind", born: "2000");
-        Archive.SetParents(child.Id, root.Id, null);
-        Assert.Equal(TreeLayout.MinBoxWidth, Build(root.Id, direction, 2).BoxWidth);
-
-        child.BirthPlace = "Neustadt an der Weinstraße, Ortsteil Haardt";
-        Archive.SavePerson(child);
-        var layout = Build(root.Id, direction, 2);
-
-        Assert.InRange(layout.BoxWidth, TreeLayout.MinBoxWidth + 1, TreeLayout.MaxBoxWidth);
-        Assert.All(layout.Boxes, b => Assert.Equal(layout.BoxWidth, b.Bounds.Width));
-        var columns = layout.Boxes.Select(b => b.Bounds.X).Order().ToList();
-        Assert.Equal(layout.BoxWidth + TreeLayout.LevelGap, columns[1] - columns[0]);
-    }
-
     [Fact]
     public void Pages_do_not_cut_boxes_and_contain_every_person()
     {

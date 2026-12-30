@@ -38,7 +38,7 @@ Ausgangsperson, Richtung und Anzahl der Ebenen wählen; die Ausgangsperson ist E
 - Weicht der Geburtsname vom Nachnamen ab, erscheint er überall in Klammern, z. B.
   `Noack (geb. Schmidt)`; im Stammbaum steht er in einer eigenen Zeile unter den Vornamen.
 - Ein Kästchen zeigt Vornamen (Rufname fett), Geburtsname, Nachname sowie Datum und Ort von Geburt (`*`)
-  und Tod (`†`). Bei langen Texten werden die Kästchen breiter.
+  und Tod (`†`). Zu lange Texte werden mit „…“ gekürzt.
 - Verschieben mit gedrückter Maustaste, Zoomen mit Strg+Mausrad, Klick öffnet die Person.
 - Ein dicker Rahmen kennzeichnet die Ausgangsperson, grau hinterlegt sind Ehepartner,
   gestrichelt sind mehrfach vorkommende Personen.
