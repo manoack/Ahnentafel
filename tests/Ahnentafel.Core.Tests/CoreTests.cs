@@ -342,6 +342,70 @@ public class TreeTests : ArchiveTestBase
     }
 
     [Fact]
+    public void Both_directions_show_ancestors_left_descendants_right_and_siblings_without_their_partners()
+    {
+        var father = Add("Vater", gender: Gender.Male);
+        var mother = Add("Mutter", gender: Gender.Female);
+        var older = Add("Älter", born: "1970");
+        var root = Add("Ich", born: "1972");
+        var younger = Add("Jünger", born: "1974");
+        var paternalHalf = Add("HalbV", born: "1980");
+        var maternalHalf = Add("HalbM", born: "1960");
+        var otherWoman = Add("Andere", gender: Gender.Female);
+        var otherMan = Add("Anderer", gender: Gender.Male);
+        var partner = Add("Schwager");
+        var child = Add("Kind");
+        foreach (var p in new[] { older, root, younger }) Archive.SetParents(p.Id, father.Id, mother.Id);
+        Archive.SetParents(paternalHalf.Id, father.Id, otherWoman.Id);
+        Archive.SetParents(maternalHalf.Id, otherMan.Id, mother.Id);
+        Archive.SaveMarriage(new Marriage { Person1Id = older.Id, Person2Id = partner.Id });
+        Archive.SetParents(child.Id, root.Id, null);
+
+        var layout = TreeBuilder.BuildBoth(root.Id, 2, 2, Archive.LoadPersons(), Archive.LoadMarriages());
+
+        TreeBox Box(Person p) => layout.Boxes.Single(b => b.PersonId == p.Id);
+        Assert.Equal(8, layout.Boxes.Count);
+        Assert.True(Box(father).Bounds.Right < Box(root).Bounds.X);
+        Assert.True(Box(child).Bounds.X > Box(root).Bounds.Right);
+        Assert.Equal(
+            new[] { paternalHalf, older, root, younger, maternalHalf }.Select(p => p.Id),
+            layout.Boxes.Where(b => b.Bounds.X == Box(root).Bounds.X).OrderBy(b => b.Bounds.Y).Select(b => b.PersonId));
+
+        // Ein Halbgeschwisterkind hängt nur am gemeinsamen Elternteil.
+        double MiddleY(Person p) => Box(p).Bounds.Y + Box(p).Bounds.Height / 2;
+        var halfBus = layout.Lines.Single(l =>
+            l.Y1 == MiddleY(paternalHalf) && l.Y2 == MiddleY(paternalHalf) && l.X2 == Box(root).Bounds.X).X1;
+        var trunk = layout.Lines.Single(l => l.X1 == halfBus && l.X2 == halfBus && l.Y1 == MiddleY(paternalHalf));
+        Assert.Equal(MiddleY(father), trunk.Y2);
+    }
+
+    [Fact]
+    public void Siblings_without_displayed_parents_stay_connected_and_inside_the_pages()
+    {
+        var father = Add("Vater");
+        var root = Add("Ich", born: "1970");
+        var sibling = Add("Geschwister", born: "1980");
+        Archive.SetParents(root.Id, father.Id, null);
+        Archive.SetParents(sibling.Id, father.Id, null);
+
+        var layout = TreeBuilder.BuildBoth(root.Id, 1, 1, Archive.LoadPersons(), Archive.LoadMarriages());
+
+        Assert.Equal([root.Id, sibling.Id], layout.Boxes.Select(b => b.PersonId).Order());
+        Assert.NotEmpty(layout.Lines);
+        Assert.All(layout.Lines, l => Assert.True(Math.Min(l.X1, l.X2) >= 0));
+        var page = Assert.Single(TreePaginator.Paginate(layout, 1000, 700));
+        Assert.All(layout.Boxes, b => Assert.True(b.Bounds.Right <= page.Area.Right));
+    }
+
+    [Theory]
+    [InlineData("Schmidt", "Anna Noack (geb. Schmidt)")]
+    [InlineData("noack", "Anna Noack")]
+    [InlineData("", "Anna Noack")]
+    public void Birth_name_is_shown_when_it_differs(string birthName, string expected) =>
+        Assert.Equal(expected,
+            new Person { FirstNames = "Anna", LastName = "Noack", BirthName = birthName }.FullName);
+
+    [Fact]
     public void Pages_do_not_cut_boxes_and_contain_every_person()
     {
         var top = Add("Top");

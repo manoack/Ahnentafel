@@ -9,7 +9,10 @@ Windows-Anwendung zur Verwaltung eines Stammbaums (ein Benutzer, keine Anmeldung
    `D:\Ahnentafel` oder `Dokumente\Ahnentafel` – **nicht** nach `C:\Programme`.
 3. `Ahnentafel.exe` starten.
 
-Alle Daten liegen im Unterordner `Daten` neben der Anwendung.
+Alle Daten liegen im Unterordner `Daten` neben der Anwendung. Die Titelleiste zeigt das Builddatum.
+
+**Neue Version einspielen:** Anwendung beenden und nur `Ahnentafel.exe` ersetzen;
+der Ordner `Daten` bleibt unverändert.
 
 ## Personen
 
@@ -26,9 +29,14 @@ Alle Daten liegen im Unterordner `Daten` neben der Anwendung.
 
 ## Stammbaum
 
-Ausgangsperson, Richtung (Nachfahren oder Vorfahren) und Anzahl der Ebenen wählen;
-die Ausgangsperson ist Ebene 1.
+Ausgangsperson, Richtung und Anzahl der Ebenen wählen; die Ausgangsperson ist Ebene 1.
 
+- **Nachfahren** oder **Vorfahren:** eine Richtung, von links nach rechts.
+- **Beide:** Vorfahren links, Nachfahren rechts, die Ebenen getrennt wählbar. Geschwister und
+  Halbgeschwister stehen über und unter der Ausgangsperson (ohne deren Partner und Kinder).
+  Halbgeschwister sind nur mit dem gemeinsamen Elternteil verbunden.
+- Weicht der Geburtsname vom Nachnamen ab, erscheint er überall in Klammern:
+  `Noack (geb. Schmidt)`.
 - Verschieben mit gedrückter Maustaste, Zoomen mit Strg+Mausrad, Klick öffnet die Person.
 - Ein dicker Rahmen kennzeichnet die Ausgangsperson, grau hinterlegt sind Ehepartner,
   gestrichelt sind mehrfach vorkommende Personen.

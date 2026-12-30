@@ -54,6 +54,8 @@ public static class TreeRenderer
         var lines = new List<(string Text, bool Bold)>();
         if (person.FirstNames.Length > 0) lines.Add((person.FirstNames, true));
         if (person.LastName.Length > 0) lines.Add((person.LastName, true));
+        // Eigene Zeile, damit der Geburtsname nicht durch Kürzen verloren geht.
+        if (person.BirthNameNote.Length > 0) lines.Add((person.BirthNameNote, false));
         if (person.BirthDate is { } birth) lines.Add(($"* {birth}", false));
         if (person.IsDeceased) lines.Add(($"† {person.DeathDate}".TrimEnd(), false));
 
@@ -77,7 +79,9 @@ public static class TreePaginator
     public static List<TreePage> Paginate(TreeLayout layout, double pageWidth, double pageHeight)
     {
         const double column = TreeLayout.BoxWidth + TreeLayout.LevelGap;
-        var levelsPerPage = Math.Max(1, (int)(pageWidth / column));
+        // Platz links der ersten Spalte, z. B. für die Verbindung von Geschwistern ohne angezeigte Eltern.
+        var origin = layout.Boxes.Count == 0 ? 0 : layout.Boxes.Min(b => b.Bounds.X);
+        var levelsPerPage = Math.Max(1, (int)((pageWidth - origin) / column));
         var stepX = levelsPerPage * column;
 
         var rows = new List<(double Top, double Height)>();
@@ -106,12 +110,13 @@ public static class TreePaginator
         var pages = new List<TreePage>();
         for (var row = 0; row < rows.Count; row++)
         {
-            for (var col = 0; col * stepX < layout.Width; col++)
+            for (var col = 0; origin + col * stepX < layout.Width; col++)
             {
-                // Ab der zweiten Spalte überlappt die Seite den Zwischenraum mit den Verbindungslinien.
-                var x = col == 0 ? 0 : col * stepX - TreeLayout.LevelGap;
+                // Ab der zweiten Spalte überlappt die Seite den Zwischenraum mit den Verbindungslinien,
+                // beginnt aber erst hinter dem Rahmen der vorherigen Spalte.
+                var x = col == 0 ? 0 : origin + col * stepX - TreeLayout.LevelGap + 4;
                 // Die erste Seite endet knapp vor den Kästchen der nächsten Spalte, damit deren Rand nicht erscheint.
-                var area = new LayoutRect(x, rows[row].Top, col == 0 ? stepX - 3 : stepX, rows[row].Height);
+                var area = new LayoutRect(x, rows[row].Top, col == 0 ? origin + stepX - 3 : stepX - 4, rows[row].Height);
                 if (HasContent(layout, area))
                     pages.Add(new TreePage(col + 1, row + 1, area));
             }

@@ -18,6 +18,7 @@ public static class Choices
     [
         new(Core.Tree.TreeDirection.Descendants, "Nachfahren"),
         new(Core.Tree.TreeDirection.Ancestors, "Vorfahren"),
+        new(Core.Tree.TreeDirection.Both, "Beide"),
     ];
 
     public static IReadOnlyList<Choice<Core.Tree.PrintMode>> PrintModes { get; } =

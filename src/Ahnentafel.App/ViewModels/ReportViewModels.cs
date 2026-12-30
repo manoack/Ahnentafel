@@ -53,9 +53,11 @@ public sealed partial class SearchViewModel : ObservableObject
         var selected = Tags.Where(t => t.IsSelected).Select(t => t.Name).ToList();
         Results = Reports.SearchFiles(_state.Files, selected, SearchText, IncludePictures)
             .Where(f => _state.Persons.ContainsKey(f.PersonId))
-            .Select(f => new SearchRow(f, f.PersonId, _state.Persons[f.PersonId].ListName))
-            .OrderBy(r => r.File.DisplayTitle, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(r => r.Person, StringComparer.CurrentCultureIgnoreCase)
+            .Select(f => (File: f, Person: _state.Persons[f.PersonId]))
+            .OrderBy(x => x.File.DisplayTitle, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.Person.LastName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(x => x.Person.FirstNames, StringComparer.CurrentCultureIgnoreCase)
+            .Select(x => new SearchRow(x.File, x.Person.Id, x.Person.ListName))
             .ToList();
     }
 
@@ -119,8 +121,9 @@ public sealed partial class DiseasesViewModel : ObservableObject
         Affected = Filtered
             .Where(d => string.Equals(d.Name, SelectedGroup?.Name, StringComparison.CurrentCultureIgnoreCase)
                         && _state.Persons.ContainsKey(d.PersonId))
+            .OrderBy(d => _state.Persons[d.PersonId].LastName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(d => _state.Persons[d.PersonId].FirstNames, StringComparer.CurrentCultureIgnoreCase)
             .Select(d => new DiseaseRow(d.PersonId, "", _state.Persons[d.PersonId].ListName, d))
-            .OrderBy(r => r.Person, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
     private void ShowAncestors()

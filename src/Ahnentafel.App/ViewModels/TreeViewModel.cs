@@ -1,3 +1,4 @@
+using System.IO;
 using Ahnentafel.App.Services;
 using Ahnentafel.App.Views.Dialogs;
 using Ahnentafel.Core;
@@ -15,8 +16,11 @@ public sealed partial class TreeViewModel : ObservableObject
 
     [ObservableProperty] private long _rootId;
     [ObservableProperty] private string _rootName = "(bitte wählen)";
-    [ObservableProperty] private TreeDirection _direction;
-    [ObservableProperty] private int _levels = 4;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAncestorLevels), nameof(ShowDescendantLevels))]
+    private TreeDirection _direction;
+    [ObservableProperty] private int _ancestorLevels = 4;
+    [ObservableProperty] private int _descendantLevels = 4;
     [ObservableProperty] private PrintMode _printMode;
     [ObservableProperty] private double _zoom = 1;
     [ObservableProperty] private TreeLayout _layout = new();
@@ -24,6 +28,8 @@ public sealed partial class TreeViewModel : ObservableObject
     public IReadOnlyDictionary<long, Person> Persons => _state.Persons;
     public Func<Person, Portrait?> Portraits { get; private set; }
     public IEnumerable<int> LevelChoices { get; } = Enumerable.Range(1, TreeLayout.MaxLevels);
+    public bool ShowAncestorLevels => Direction != TreeDirection.Descendants;
+    public bool ShowDescendantLevels => Direction != TreeDirection.Ancestors;
 
     public TreeViewModel(AppState state)
     {
@@ -40,13 +46,20 @@ public sealed partial class TreeViewModel : ObservableObject
         var wasLoading = _loading;
         _loading = true;
         RootId = long.TryParse(_state.Archive.GetSetting("tree.root"), out var root) ? root : 0;
-        Levels = int.TryParse(_state.Archive.GetSetting("tree.levels"), out var levels) ? levels : 4;
+        // "tree.levels" stammt aus früheren Versionen mit nur einer Ebenenzahl.
+        var previous = ReadNumber("tree.levels", 4);
+        AncestorLevels = ReadNumber("tree.ancestorLevels", previous);
+        DescendantLevels = ReadNumber("tree.descendantLevels", previous);
         Direction = Enum.TryParse<TreeDirection>(_state.Archive.GetSetting("tree.direction"), out var d) ? d : default;
         _loading = wasLoading;
     }
 
+    private int ReadNumber(string key, int fallback) =>
+        int.TryParse(_state.Archive.GetSetting(key), out var value) ? value : fallback;
+
     partial void OnRootIdChanged(long value) => SettingChanged("tree.root", value.ToString());
-    partial void OnLevelsChanged(int value) => SettingChanged("tree.levels", value.ToString());
+    partial void OnAncestorLevelsChanged(int value) => SettingChanged("tree.ancestorLevels", value.ToString());
+    partial void OnDescendantLevelsChanged(int value) => SettingChanged("tree.descendantLevels", value.ToString());
     partial void OnDirectionChanged(TreeDirection value) => SettingChanged("tree.direction", value.ToString());
 
     private void SettingChanged(string key, string value)
@@ -60,13 +73,27 @@ public sealed partial class TreeViewModel : ObservableObject
     {
         Portraits = Images.PortraitProvider(_state);
         RootName = _state.Persons.TryGetValue(RootId, out var root) ? root.ListName : "(bitte wählen)";
-        Layout = TreeBuilder.Build(RootId, Direction, Levels, _state.Persons.Values, _state.Marriages);
+        Layout = Direction == TreeDirection.Both
+            ? TreeBuilder.BuildBoth(RootId, AncestorLevels, DescendantLevels, _state.Persons.Values, _state.Marriages)
+            : TreeBuilder.Build(RootId, Direction,
+                Direction == TreeDirection.Ancestors ? AncestorLevels : DescendantLevels,
+                _state.Persons.Values, _state.Marriages);
     }
 
-    private string Title =>
-        _state.Persons.TryGetValue(RootId, out var root)
-            ? $"{(Direction == TreeDirection.Descendants ? "Nachfahren" : "Vorfahren")} von {root.FullName}"
-            : "Stammbaum";
+    private string Title
+    {
+        get
+        {
+            if (!_state.Persons.TryGetValue(RootId, out var root)) return "Stammbaum";
+            var kind = Direction switch
+            {
+                TreeDirection.Descendants => "Nachfahren",
+                TreeDirection.Ancestors => "Vorfahren",
+                _ => "Vorfahren und Nachfahren",
+            };
+            return $"{kind} von {root.FullName}";
+        }
+    }
 
     private bool CheckNotEmpty()
     {
@@ -101,7 +128,9 @@ public sealed partial class TreeViewModel : ObservableObject
     private void ExportPdf()
     {
         if (!CheckNotEmpty()) return;
-        var dialog = new SaveFileDialog { Filter = "PDF|*.pdf", FileName = Title + ".pdf" };
+        // Namen dürfen Zeichen enthalten, die in Dateinamen verboten sind (z. B. "geb. ?").
+        var fileName = string.Concat(Title.Split(Path.GetInvalidFileNameChars())) + ".pdf";
+        var dialog = new SaveFileDialog { Filter = "PDF|*.pdf", FileName = fileName };
         if (dialog.ShowDialog() != true) return;
         if (AppState.Try(() => TreePdfExporter.Export(dialog.FileName, Layout, Persons, Portraits, PrintMode, Title))
             && Ui.Confirm("PDF gespeichert. Jetzt öffnen?"))

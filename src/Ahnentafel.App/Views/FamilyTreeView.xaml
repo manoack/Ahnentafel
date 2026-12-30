@@ -10,9 +10,18 @@
 
             <ComboBox ItemsSource="{x:Static views:Choices.Directions}" DisplayMemberPath="Label"
                       SelectedValuePath="Value" SelectedValue="{Binding Direction}" Width="120" Margin="0,0,12,6"/>
-            <TextBlock Text="Ebenen:" Style="{StaticResource FieldLabel}" Margin="0,0,6,6"/>
-            <ComboBox ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding Levels}" Width="55"
-                      Margin="0,0,18,6"/>
+            <StackPanel Orientation="Horizontal"
+                        Visibility="{Binding ShowAncestorLevels, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Ebenen Vorfahren:" Style="{StaticResource FieldLabel}" Margin="0,0,6,6"/>
+                <ComboBox ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding AncestorLevels}" Width="55"
+                          Margin="0,0,12,6"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal"
+                        Visibility="{Binding ShowDescendantLevels, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Ebenen Nachfahren:" Style="{StaticResource FieldLabel}" Margin="0,0,6,6"/>
+                <ComboBox ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding DescendantLevels}" Width="55"
+                          Margin="0,0,12,6"/>
+            </StackPanel>
 
             <Button Content="−" Command="{Binding ZoomOutCommand}" MinWidth="30" ToolTip="Verkleinern"/>
             <Button Content="+" Command="{Binding ZoomInCommand}" MinWidth="30" ToolTip="Vergrößern"/>

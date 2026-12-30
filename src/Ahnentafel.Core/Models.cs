@@ -27,15 +27,27 @@ public sealed class Person
 
     public bool IsDeceased => DeathDate is not null || DeceasedDateUnknown;
 
-    public string FullName =>
-        string.Join(' ', new[] { FirstNames, LastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    /// <summary>"(geb. Schmidt)"; leer, wenn kein vom Nachnamen abweichender Geburtsname erfasst ist.</summary>
+    public string BirthNameNote =>
+        string.IsNullOrWhiteSpace(BirthName) ||
+        string.Equals(BirthName.Trim(), LastName.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            ? ""
+            : $"(geb. {BirthName.Trim()})";
 
-    /// <summary>Für Listen: "Nachname, Vornamen (* Datum)".</summary>
+    /// <summary>"Noack (geb. Schmidt)".</summary>
+    public string DisplayLastName => Join(' ', LastName, BirthNameNote);
+
+    public string FullName => Join(' ', FirstNames, DisplayLastName);
+
+    private static string Join(char separator, params string[] parts) =>
+        string.Join(separator, parts.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    /// <summary>Für Listen: "Nachname (geb. …), Vornamen (* Datum)".</summary>
     public string ListName
     {
         get
         {
-            var name = string.Join(", ", new[] { LastName, FirstNames }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            var name = string.Join(", ", new[] { DisplayLastName, FirstNames }.Where(s => !string.IsNullOrWhiteSpace(s)));
             return BirthDate is { } b ? $"{name} (* {b})" : name;
         }
     }

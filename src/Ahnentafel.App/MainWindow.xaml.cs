@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using Ahnentafel.App.Services;
@@ -13,6 +14,9 @@ public partial class MainWindow : Window
     public MainWindow(AppState state)
     {
         InitializeComponent();
+        var buildDate = typeof(MainWindow).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .First(a => a.Key == "BuildDate").Value;
+        Title = $"Ahnentafel – Build {buildDate}";
         DataContext = _model = new MainViewModel(state);
     }
 
